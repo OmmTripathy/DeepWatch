@@ -1,0 +1,173 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Space+Grotesk:wght@400..700&display=swap');
+@import 'leaflet/dist/leaflet.css' layer(leaflet);
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --color-abyss: var(--dw-bg);
+  --color-sidebar: var(--dw-shell);
+  --color-panel: var(--dw-panel);
+  --color-line: var(--dw-line);
+  --color-muted: var(--dw-muted);
+  --color-ink: var(--dw-ink);
+  --color-signal: var(--dw-signal);
+  --color-selected: var(--dw-selected);
+  --color-lunar: var(--dw-lunar);
+  --color-solar: var(--dw-solar);
+  --color-healthy: var(--dw-healthy);
+}
+
+@keyframes settle {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes orbit-reveal {
+  from { opacity: .35; transform: translateX(9px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --dw-bg: #0c0a15;
+    --dw-shell: #110e1d;
+    --dw-panel: #171326;
+    --dw-line: #322944;
+    --dw-muted: #b8afce;
+    --dw-ink: #f5f0ff;
+    --dw-signal: #c5adff;
+    --dw-selected: #2a1e43;
+    --dw-lunar: #9bb2ff;
+    --dw-solar: #ffbb9e;
+    --dw-healthy: #8de2ce;
+    --dw-map-water: #121125;
+    --dw-map-land: #29243f;
+    --dw-map-coast: #4b4163;
+    --dw-map-grid: #665688;
+    --dw-map-label: #c1b5df;
+    --dw-hero: linear-gradient(108deg, #1a132c 0%, #211638 55%, #38235b 100%);
+    --dw-star: #c9b1ff;
+    --dw-planet: #1b102d;
+    --dw-series-1: #b699ff;
+    --dw-series-2: #91a7ff;
+    --dw-series-3: #ef9bd5;
+    --dw-series-4: #ffab87;
+    --dw-series-5: #92cabe;
+    --dw-series-6: #edd48a;
+    --dw-series-7: #b4bedc;
+    --dw-noise: #a8a0bd;
+  }
+
+  :root[data-appearance='day'] {
+    color-scheme: light;
+    --dw-bg: #f4f2fa;
+    --dw-shell: #faf8fe;
+    --dw-panel: #ffffff;
+    --dw-line: #ddd5ec;
+    --dw-muted: #5c5370;
+    --dw-ink: #231933;
+    --dw-signal: #5934ab;
+    --dw-selected: #eee7fb;
+    --dw-lunar: #3c55a8;
+    --dw-solar: #914126;
+    --dw-healthy: #226859;
+    --dw-map-water: #ece7f8;
+    --dw-map-land: #d5cbe9;
+    --dw-map-coast: #9b89b5;
+    --dw-map-grid: #a192ba;
+    --dw-map-label: #564475;
+    --dw-hero: linear-gradient(108deg, #fcfbff 0%, #f1eafd 54%, #e6d9fa 100%);
+    --dw-star: #68459c;
+    --dw-planet: #f2e7ff;
+    --dw-series-1: #7650ca;
+    --dw-series-2: #4569c6;
+    --dw-series-3: #a84788;
+    --dw-series-4: #b65b36;
+    --dw-series-5: #31806f;
+    --dw-series-6: #8c6919;
+    --dw-series-7: #5f6a8f;
+    --dw-noise: #675e7a;
+  }
+
+  body {
+    background: var(--dw-bg);
+    color: var(--dw-ink);
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--dw-signal);
+    color: var(--dw-bg);
+  }
+
+  .leaflet-container {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--dw-panel);
+    color: var(--dw-ink);
+  }
+
+  .leaflet-container .leaflet-popup-close-button {
+    color: var(--dw-muted);
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+
+  .leaflet-container .leaflet-popup-content {
+    padding-right: 18px;
+  }
+
+  .leaflet-container .leaflet-popup-content a {
+    color: var(--dw-signal);
+  }
+
+  .leaflet-interactive:focus-visible {
+    outline: 2px solid var(--dw-signal);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+html[data-theme-transition='active']::view-transition-old(root),
+html[data-theme-transition='active']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition='active']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition='active']::view-transition-new(root) {
+  z-index: 9999;
+}
