@@ -8,7 +8,7 @@ export default function CableRouteDetails({ cable }) {
   const hasLocations = Number(cable.locations) > 0
 
   return (
-    <div className="mt-1 rounded-lg border border-line bg-panel px-3 py-2.5 text-xs leading-relaxed text-muted">
+    <div className="mt-1 mb-1 rounded-lg border border-line bg-sidebar px-3 py-2.5 text-[12px] leading-relaxed text-secondary">
       {cable.name && cable.shortName && cable.name !== cable.shortName && (
         <p className="mb-2 font-medium text-ink">{cable.name}</p>
       )}
@@ -16,9 +16,9 @@ export default function CableRouteDetails({ cable }) {
         <dl className="grid gap-1.5">
           {details.countries && (
             <div className="flex items-start gap-2">
-              <Globe2 size={13} className="mt-0.5 shrink-0 text-signal" aria-hidden="true" />
+              <Globe2 size={14} strokeWidth={1.5} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
               <div>
-                <dt className="inline font-semibold text-ink">Countries: </dt>
+                <dt className="inline font-medium text-ink">Countries: </dt>
                 <dd className="inline">{details.countries}</dd>
               </div>
             </div>
@@ -27,27 +27,27 @@ export default function CableRouteDetails({ cable }) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {details.length && (
                 <div className="flex items-center gap-1.5">
-                  <Ruler size={13} className="shrink-0 text-solar" aria-hidden="true" />
-                  <dt className="font-semibold text-ink">Length:</dt>
-                  <dd>{details.length}</dd>
+                  <Ruler size={14} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />
+                  <dt className="font-medium text-ink">Length:</dt>
+                  <dd className="font-mono text-[11px]">{details.length}</dd>
                 </div>
               )}
               {details.rfs && (
                 <div className="flex items-center gap-1.5">
-                  <Calendar size={13} className="shrink-0 text-lunar" aria-hidden="true" />
-                  <dt className="font-semibold text-ink">RFS:</dt>
-                  <dd>{details.rfs}</dd>
+                  <Calendar size={14} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />
+                  <dt className="font-medium text-ink">RFS:</dt>
+                  <dd className="font-mono text-[11px]">{details.rfs}</dd>
                 </div>
               )}
             </div>
           )}
         </dl>
       ) : (
-        <p>Verified landing details are not cataloged for this route yet.</p>
+        <p className="text-muted">Verified landing details are not cataloged for this route yet.</p>
       )}
       {(hasHours || hasLocations) && (
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted">
-          {hasHours && <span>{number(cable.fishing_hours)} fishing hrs</span>}
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 font-mono text-[11px] text-muted">
+          {hasHours && <span>{number(cable.fishing_hours)} hrs</span>}
           {hasLocations && <span>{number(cable.locations)} grid cells</span>}
         </div>
       )}

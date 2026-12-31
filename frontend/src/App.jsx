@@ -17,9 +17,9 @@ export default function App() {
           <Route
             path="*"
             element={
-              <div>
-                <h1 className="text-2xl font-bold">Page not found</h1>
-                <Link className="mt-3 inline-flex min-h-11 items-center text-signal" to="/">
+              <div className="py-12">
+                <h1 className="text-2xl font-medium text-ink">Page not found</h1>
+                <Link className="mt-3 inline-flex h-9 items-center text-sm font-medium text-signal hover:underline" to="/">
                   Return to overview
                 </Link>
               </div>

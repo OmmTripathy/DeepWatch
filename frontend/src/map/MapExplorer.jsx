@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, Info } from 'lucide-react'
+import { useAppearance } from '../shared/appearance'
 import { PageHeading, PanelHeading, panel, QueryState } from '../shared/ui'
 import {
   computeHotspotBounds,
@@ -11,7 +12,7 @@ import {
   isCableInBounds,
 } from '../shared/dataUtils'
 import { getCables, getClusters, getHotspots } from './mapApi'
-import RegionalMap from './components/RegionalMap'
+import RegionalMap, { getPointLegendItems } from './components/RegionalMap'
 import LayerControls from './components/LayerControls'
 
 function formatSegmentLabel(segment) {
@@ -40,14 +41,15 @@ function formatRouteLabel(name, fallbackId) {
 
 const layerNotes = {
   hotspots:
-    'Colors show fishing activity hotspots across the Indian Ocean to Western Pacific study window.',
+    'Point color and size reflect fishing exposure intensity (log-scaled fishing hours) across the Indian Ocean to Western Pacific study window.',
   kmeans:
-    'Colors identify K-Means behavioral groups with similar fishing-hour shares by gear type.',
+    'Colors distinguish actual K-Means behavioral cluster assignments based on fishing-hour shares by gear type.',
   dbscan:
-    'Colors identify dense DBSCAN geographic groups. Gray points are noise below the density threshold.',
+    'Colors distinguish detected DBSCAN spatial clusters. Muted gray points represent noise/outliers below the density threshold.',
 }
 
 export default function MapExplorer() {
+  const { mode } = useAppearance() || { mode: 'night' }
   const [params, setParams] = useSearchParams()
   const [layer, setLayer] = useState('hotspots')
   const [routes, setRoutes] = useState(true)
@@ -62,6 +64,11 @@ export default function MapExplorer() {
   })
 
   const pointData = layer === 'hotspots' ? hotspots.data : clusters.data
+
+  const legendItems = useMemo(
+    () => getPointLegendItems(layer, mode, pointData?.features),
+    [layer, mode, pointData?.features],
+  )
 
   const routeOptions = useMemo(() => {
     const features = Array.isArray(cables.data?.features) ? cables.data.features : []
@@ -103,20 +110,20 @@ export default function MapExplorer() {
     <>
       <PageHeading
         eyebrow="Spatial analysis"
-        title="Map Explorer"
-        description="Explore fishing activity, behavioral clusters, and geographic density along submarine cable routes."
+        title="Map explorer"
+        description="Explore fishing activity, behavioral clusters, and geographic density along submarine cable routes"
       />
       {cables.isLoading || hotspots.isLoading ? (
-        <QueryState query={cables.isLoading ? cables : hotspots} errorMessage="Map data could not be loaded." />
+        <QueryState query={cables.isLoading ? cables : hotspots} errorMessage="Map data could not be loaded" />
       ) : cables.isError || hotspots.isError ? (
-        <QueryState query={cables.isError ? cables : hotspots} errorMessage="Map data could not be loaded." />
+        <QueryState query={cables.isError ? cables : hotspots} errorMessage="Map data could not be loaded" />
       ) : (
-        <section className={`${panel} p-4 sm:p-5`}>
+        <section className={`${panel} p-5`}>
           <PanelHeading
-            title="Study Region Map"
-            description="Pan, zoom, and select routes or markers to inspect the study data."
+            title="Study region map"
+            description="Pan, zoom, and select routes or markers to inspect the study data"
           >
-            <label className="flex items-center gap-2.5 text-sm text-muted">
+            <label className="flex items-center gap-2.5 text-[13px] text-secondary">
               <span className="shrink-0">Focus route</span>
               <span className="relative inline-flex items-center">
                 <select
@@ -126,7 +133,7 @@ export default function MapExplorer() {
                     setParams(event.target.value ? { cable: event.target.value } : {})
                     setRoutes(true)
                   }}
-                  className="min-h-11 min-w-[172px] max-w-[240px] appearance-none rounded-lg border border-line bg-panel py-2 pr-9 pl-3.5 text-sm font-medium text-ink transition-colors hover:border-signal/60 focus:border-ink focus:outline-none"
+                  className="h-9 min-w-[180px] max-w-[260px] appearance-none rounded-md border border-line-strong bg-panel pr-8 pl-3 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-raised focus:border-ink focus:outline-none"
                 >
                   <option value="" className="bg-panel text-ink">All routes</option>
                   {routeOptions.map(({ id, name, label }) => (
@@ -137,16 +144,19 @@ export default function MapExplorer() {
                 </select>
                 <ChevronDown
                   size={15}
+                  strokeWidth={1.5}
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-3 text-muted"
+                  className="pointer-events-none absolute right-2.5 text-muted"
                 />
               </span>
             </label>
           </PanelHeading>
-          <div className="mt-4 mb-3">
+
+          <div className="mt-4 mb-4 border-t border-line pt-4">
             <LayerControls {...{ layer, setLayer, routes, setRoutes, markers, setMarkers }} />
           </div>
-          <div className="h-[clamp(360px,57vh,720px)]">
+
+          <div className="h-[clamp(400px,62vh,760px)]">
             <RegionalMap
               cablesData={cables.data}
               pointsData={pointData}
@@ -158,37 +168,37 @@ export default function MapExplorer() {
               regionLabel="Indian Ocean"
             />
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-secondary">
             <span className="flex items-center gap-2">
-              <span className="h-0.5 w-5 rounded bg-lunar" />
-              Cable route
+              <span className="h-[2px] w-4 rounded-full bg-route" aria-hidden="true" />
+              <span>Cable route</span>
             </span>
-            <span className="flex items-center gap-2">
-              <span
-                className="size-2.5 rounded-full ring-3"
-                style={{
-                  background:
-                    layer === 'hotspots'
-                      ? 'var(--dw-solar)'
-                      : layer === 'kmeans'
-                        ? 'var(--dw-signal)'
-                        : 'var(--dw-lunar)',
-                  boxShadow:
-                    layer === 'hotspots'
-                      ? '0 0 0 3px color-mix(in srgb, var(--dw-solar) 20%, transparent)'
-                      : layer === 'kmeans'
-                        ? '0 0 0 3px color-mix(in srgb, var(--dw-signal) 20%, transparent)'
-                        : '0 0 0 3px color-mix(in srgb, var(--dw-lunar) 20%, transparent)',
-                }}
-              />
-              {layer === 'hotspots' ? 'Fishing activity location' : `${layer.toUpperCase()} cluster location`}
+            <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
+            <span className="font-mono text-[11px] text-muted">
+              {layer === 'hotspots'
+                ? 'Exposure intensity:'
+                : layer === 'kmeans'
+                  ? 'K-Means clusters:'
+                  : 'DBSCAN clusters:'}
             </span>
+            {legendItems.map((item) => (
+              <span key={item.label} className="flex items-center gap-1.5">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+                <span>{item.label}</span>
+              </span>
+            ))}
           </div>
-          <div className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-muted">
-            <Info size={17} className="mt-0.5 shrink-0 text-signal" />
+
+          <div className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-[13px] leading-relaxed text-secondary">
+            <Info size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
             <p>
               {layerNotes[layer]}
-              {layer !== 'hotspots' && clusters.isLoading ? ' Loading cluster points…' : ''}
+              {layer !== 'hotspots' && clusters.isLoading ? ' Loading cluster points.' : ''}
               {!pointData?.features?.length && !clusters.isLoading ? ' No locations are available for this layer.' : ''}
             </p>
           </div>

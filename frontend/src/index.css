@@ -1,99 +1,106 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Space+Grotesk:wght@400..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 @import 'leaflet/dist/leaflet.css' layer(leaflet);
 @import 'tailwindcss';
 
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --color-abyss: var(--dw-bg);
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--dw-bg);
   --color-sidebar: var(--dw-shell);
   --color-panel: var(--dw-panel);
+  --color-raised: var(--dw-raised);
+  --color-inverse: var(--dw-inverse);
+  --color-inverse-ink: var(--dw-inverse-ink);
   --color-line: var(--dw-line);
+  --color-line-strong: var(--dw-line-strong);
+  --color-secondary: var(--dw-secondary);
   --color-muted: var(--dw-muted);
   --color-ink: var(--dw-ink);
   --color-signal: var(--dw-signal);
   --color-selected: var(--dw-selected);
-  --color-lunar: var(--dw-lunar);
-  --color-solar: var(--dw-solar);
+  --color-route: var(--dw-route);
+  --color-hotspot: var(--dw-hotspot);
   --color-healthy: var(--dw-healthy);
-}
-
-@keyframes settle {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes orbit-reveal {
-  from { opacity: .35; transform: translateX(9px); }
-  to { opacity: 1; transform: translateX(0); }
+  --color-noise: var(--dw-noise);
 }
 
 @layer base {
   :root {
     color-scheme: dark;
-    --dw-bg: #0c0a15;
-    --dw-shell: #110e1d;
-    --dw-panel: #171326;
-    --dw-line: #322944;
-    --dw-muted: #b8afce;
-    --dw-ink: #f5f0ff;
-    --dw-signal: #c5adff;
-    --dw-selected: #2a1e43;
-    --dw-lunar: #9bb2ff;
-    --dw-solar: #ffbb9e;
-    --dw-healthy: #8de2ce;
-    --dw-map-water: #121125;
-    --dw-map-land: #29243f;
-    --dw-map-coast: #4b4163;
-    --dw-map-grid: #665688;
-    --dw-map-label: #c1b5df;
-    --dw-hero: linear-gradient(108deg, #1a132c 0%, #211638 55%, #38235b 100%);
-    --dw-star: #c9b1ff;
-    --dw-planet: #1b102d;
-    --dw-series-1: #b699ff;
-    --dw-series-2: #91a7ff;
-    --dw-series-3: #ef9bd5;
-    --dw-series-4: #ffab87;
-    --dw-series-5: #92cabe;
-    --dw-series-6: #edd48a;
-    --dw-series-7: #b4bedc;
-    --dw-noise: #a8a0bd;
+    --dw-bg: #1C1D20;
+    --dw-shell: #1C1D20;
+    --dw-panel: #1C1D20;
+    --dw-raised: #26272B;
+    --dw-inverse: #F2F4F1;
+    --dw-inverse-ink: #1C1D20;
+    --dw-line: rgba(242, 244, 241, 0.12);
+    --dw-line-strong: rgba(242, 244, 241, 0.26);
+    --dw-ink: #F2F4F1;
+    --dw-secondary: rgba(242, 244, 241, 0.74);
+    --dw-muted: rgba(242, 244, 241, 0.56);
+    --dw-signal: #F2F4F1;
+    --dw-selected: #F2F4F1;
+    /* Preserved cable route colors */
+    --dw-route: #5fa8a3;
+    --dw-route-selected: #3aa6a0;
+    /* Reserved warning / hotspot accent */
+    --dw-hotspot: #d97d54;
+    --dw-healthy: #6ab58f;
+    --dw-noise: #787c85;
+    /* Map chart palette aligned to #1C1D20 */
+    --dw-map-water: #16171A;
+    --dw-map-land: #25262B;
+    --dw-map-coast: #3D3F47;
+    --dw-map-grid: #2E3036;
+    --dw-map-label: #90949E;
+    /* Chart series (graphite/cloud neutrals) */
+    --dw-series-1: #F2F4F1;
+    --dw-series-2: rgba(242, 244, 241, 0.68);
+    --dw-series-3: rgba(242, 244, 241, 0.42);
+    --dw-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   :root[data-appearance='day'] {
     color-scheme: light;
-    --dw-bg: #f4f2fa;
-    --dw-shell: #faf8fe;
-    --dw-panel: #ffffff;
-    --dw-line: #ddd5ec;
-    --dw-muted: #5c5370;
-    --dw-ink: #231933;
-    --dw-signal: #5934ab;
-    --dw-selected: #eee7fb;
-    --dw-lunar: #3c55a8;
-    --dw-solar: #914126;
-    --dw-healthy: #226859;
-    --dw-map-water: #ece7f8;
-    --dw-map-land: #d5cbe9;
-    --dw-map-coast: #9b89b5;
-    --dw-map-grid: #a192ba;
-    --dw-map-label: #564475;
-    --dw-hero: linear-gradient(108deg, #fcfbff 0%, #f1eafd 54%, #e6d9fa 100%);
-    --dw-star: #68459c;
-    --dw-planet: #f2e7ff;
-    --dw-series-1: #7650ca;
-    --dw-series-2: #4569c6;
-    --dw-series-3: #a84788;
-    --dw-series-4: #b65b36;
-    --dw-series-5: #31806f;
-    --dw-series-6: #8c6919;
-    --dw-series-7: #5f6a8f;
-    --dw-noise: #675e7a;
+    --dw-bg: #F2F4F1;
+    --dw-shell: #F2F4F1;
+    --dw-panel: #F2F4F1;
+    --dw-raised: #E6E9E4;
+    --dw-inverse: #1C1D20;
+    --dw-inverse-ink: #F2F4F1;
+    --dw-line: rgba(28, 29, 32, 0.14);
+    --dw-line-strong: rgba(28, 29, 32, 0.28);
+    --dw-ink: #1C1D20;
+    --dw-secondary: rgba(28, 29, 32, 0.74);
+    --dw-muted: rgba(28, 29, 32, 0.58);
+    --dw-signal: #1C1D20;
+    --dw-selected: #1C1D20;
+    /* Preserved cable route colors */
+    --dw-route: #286e73;
+    --dw-route-selected: #1f6f6b;
+    /* Reserved warning / hotspot accent */
+    --dw-hotspot: #b5532a;
+    --dw-healthy: #246e4c;
+    --dw-noise: #7c8085;
+    /* Map chart palette aligned to #F2F4F1 */
+    --dw-map-water: #E5E8E3;
+    --dw-map-land: #F8F9F7;
+    --dw-map-coast: #B5BBB2;
+    --dw-map-grid: #CDD1CA;
+    --dw-map-label: #585C57;
+    /* Chart series (graphite/cloud neutrals) */
+    --dw-series-1: #1C1D20;
+    --dw-series-2: rgba(28, 29, 32, 0.62);
+    --dw-series-3: rgba(28, 29, 32, 0.34);
   }
 
   body {
     background: var(--dw-bg);
     color: var(--dw-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   button:not(:disabled),
@@ -102,38 +109,58 @@
   }
 
   ::selection {
-    background: var(--dw-signal);
-    color: var(--dw-bg);
+    background: var(--dw-inverse);
+    color: var(--dw-inverse-ink);
   }
 
   .leaflet-container {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--font-sans);
+    background: var(--dw-map-water);
   }
 
   .leaflet-popup-content-wrapper,
   .leaflet-popup-tip {
     background: var(--dw-panel);
     color: var(--dw-ink);
+    border: 1px solid var(--dw-line-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   }
 
   .leaflet-container .leaflet-popup-close-button {
     color: var(--dw-muted);
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
   }
 
   .leaflet-container .leaflet-popup-content {
-    padding-right: 18px;
+    margin: 12px 24px 12px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .leaflet-container .leaflet-popup-content strong {
+    font-weight: 500;
+    color: var(--dw-ink);
+  }
+
+  .leaflet-container .leaflet-popup-content p {
+    margin: 2px 0;
+    color: var(--dw-secondary);
   }
 
   .leaflet-container .leaflet-popup-content a {
-    color: var(--dw-signal);
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--dw-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 500;
   }
 
   .leaflet-interactive:focus-visible {
-    outline: 2px solid var(--dw-signal);
+    outline: 2px solid var(--dw-ink);
   }
 
   html {
@@ -142,7 +169,7 @@
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--dw-ink);
     outline-offset: 2px;
   }
 

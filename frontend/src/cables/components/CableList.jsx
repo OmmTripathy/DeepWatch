@@ -14,21 +14,21 @@ export default function CableList({ items, filter, setFilter, selected, onSelect
   return (
     <section className={`${panel} p-4 sm:p-5`}>
       <PanelHeading
-        title="Cable Directory"
+        title="Cable directory"
         description={`${items.length} matching routes`}
       />
       <label className="relative mt-4 block">
-        <Search size={17} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
+        <Search size={15} strokeWidth={1.5} className="pointer-events-none absolute top-2.5 left-3 text-muted" />
         <input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           aria-label="Search cables by name"
           placeholder="Search cable name"
-          className="min-h-11 w-full rounded-lg border border-line bg-sidebar pr-3 pl-9 text-sm placeholder:text-muted"
+          className="h-9 w-full rounded-lg border border-line bg-sidebar pr-3 pl-9 text-[13px] text-ink placeholder:text-muted focus:border-signal focus:outline-none"
         />
       </label>
       {items.length ? (
-        <ul className="mt-3 grid max-h-[540px] gap-1.5 overflow-y-auto p-1 pr-2">
+        <ul className="mt-3 grid max-h-[540px] gap-1 overflow-y-auto pr-1">
           {items.map((cable) => {
             const isSelected = selected === cable.id
             const isExpanded = expandedId === cable.id
@@ -36,20 +36,29 @@ export default function CableList({ items, filter, setFilter, selected, onSelect
             return (
               <li key={cable.id}>
                 <div
-                  className={`flex min-h-12 w-full items-center gap-1 rounded-lg border transition-colors ${
+                  className={`relative flex h-10 w-full items-center gap-1 rounded-lg border transition-colors duration-150 ${
                     isSelected
-                      ? 'border-signal/40 bg-selected'
-                      : 'border-transparent bg-sidebar hover:border-line'
+                      ? 'border-inverse bg-inverse text-inverse-ink'
+                      : 'border-transparent bg-transparent hover:bg-raised'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onSelect(cable.id)}
                     aria-pressed={isSelected}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left"
+                    className="flex h-full min-w-0 flex-1 items-center gap-2.5 px-2.5 text-left"
                   >
-                    <Cable size={17} className="shrink-0 text-signal" />
-                    <span className="truncate text-sm font-semibold text-ink" title={cable.name}>
+                    <Cable
+                      size={15}
+                      strokeWidth={1.5}
+                      className={`shrink-0 ${isSelected ? 'text-inverse-ink' : 'text-muted'}`}
+                    />
+                    <span
+                      className={`truncate text-[13px] ${
+                        isSelected ? 'font-medium text-inverse-ink' : 'font-normal text-secondary'
+                      }`}
+                      title={cable.name}
+                    >
                       {label}
                     </span>
                   </button>
@@ -59,9 +68,17 @@ export default function CableList({ items, filter, setFilter, selected, onSelect
                     aria-expanded={isExpanded}
                     aria-label={isExpanded ? `Collapse details for ${label}` : `Expand details for ${label}`}
                     title={isExpanded ? 'Hide route details' : 'Show route details'}
-                    className="mr-1 grid size-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-ink"
+                    className={`mr-1 grid size-7 shrink-0 place-items-center rounded-md transition-colors duration-150 ${
+                      isSelected
+                        ? 'text-inverse-ink/75 hover:bg-inverse-ink/15 hover:text-inverse-ink'
+                        : 'text-muted hover:bg-panel hover:text-ink'
+                    }`}
                   >
-                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    {isExpanded ? (
+                      <ChevronDown size={15} strokeWidth={1.5} />
+                    ) : (
+                      <ChevronRight size={15} strokeWidth={1.5} />
+                    )}
                   </button>
                 </div>
                 {isExpanded && <CableRouteDetails cable={cable} />}

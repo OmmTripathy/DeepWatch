@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import { GeoJSON, MapContainer, Marker, Polyline, useMap } from 'react-leaflet'
 import { divIcon } from 'leaflet'
 import { feature } from 'topojson-client'
 import world from 'world-atlas/countries-110m.json'
 import { LocateFixed, Minus, Plus } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useAppearance } from '../../shared/appearance'
 import { number } from '../../shared/format'
 import {
   cableLines,
@@ -31,18 +31,210 @@ const labels = [
   ['INDONESIA', -2, 112],
   ['EQUATOR', 0.8, 56],
 ]
-const canvasRenderer = L.canvas({ padding: 0.5 })
-
-// Leaflet Canvas needs concrete color values; it cannot draw CSS var(...) strings.
-function mapColor(name, fallback) {
-  if (typeof window === 'undefined') return fallback
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+// Concrete theme-keyed palettes so Leaflet Canvas updates immediately on theme toggle
+// without ever reading stale CSS variables before layout effects commit.
+export const MAP_PALETTES = {
+  night: {
+    water: '#16171A',
+    land: '#25262B',
+    coast: '#3D3F47',
+    grid: '#2E3036',
+    label: '#90949E',
+    // Preserved cable route colors
+    route: '#5fa8a3',
+    routeSelected: '#3aa6a0',
+    // Fishing activity exposure intensity ramp (low -> peak)
+    exposure: ['#8f8273', '#c49464', '#d97d54', '#e85f3c'],
+    // K-Means categorical clusters
+    kmeans: ['#F2F4F1', '#d97d54', '#7ea3c4', '#c9a96e', '#a38bc4', '#82b39b'],
+    // DBSCAN spatial clusters & noise
+    dbscan: ['#d97d54', '#7ea3c4', '#c9a96e', '#9ec2b0', '#b894c9', '#e6a57e', '#86a69d', '#d48c9e'],
+    noise: '#6e727a',
+  },
+  day: {
+    water: '#E5E8E3',
+    land: '#F8F9F7',
+    coast: '#B5BBB2',
+    grid: '#CDD1CA',
+    label: '#585C57',
+    // Preserved cable route colors
+    route: '#286e73',
+    routeSelected: '#1f6f6b',
+    // Fishing activity exposure intensity ramp (low -> peak)
+    exposure: ['#9c8d7b', '#b8763e', '#c45c30', '#9e351c'],
+    // K-Means categorical clusters
+    kmeans: ['#1C1D20', '#b5532a', '#2b5f8c', '#8f6b24', '#63498c', '#2b6e52'],
+    // DBSCAN spatial clusters & noise
+    dbscan: ['#b5532a', '#2b5f8c', '#8f6b24', '#2c6e54', '#6d4785', '#9e5c2b', '#3b665d', '#8c3f53'],
+    noise: '#8c9096',
+  },
 }
 
-const labelIcon = (text) =>
+function getPalette(mode) {
+  return mode === 'day' ? MAP_PALETTES.day : MAP_PALETTES.night
+}
+
+function computeExposureRange(features) {
+  let minLog = Infinity
+  let maxLog = -Infinity
+  for (const item of features) {
+    const hours = Number(item?.properties?.fishing_hours ?? item?.properties?.hours ?? 0)
+    const val = Math.log10(Math.max(0, hours) + 1)
+    if (val < minLog) minLog = val
+    if (val > maxLog) maxLog = val
+  }
+  if (!Number.isFinite(minLog) || !Number.isFinite(maxLog)) {
+    return { minLog: 0, maxLog: 3 }
+  }
+  if (maxLog - minLog < 0.001) {
+    return { minLog: Math.max(0, minLog - 0.5), maxLog: maxLog + 0.5 }
+  }
+  return { minLog, maxLog }
+}
+
+function getExposureTier(hours, range) {
+  const val = Math.log10(Math.max(0, hours) + 1)
+  const norm = Math.max(0, Math.min(1, (val - range.minLog) / (range.maxLog - range.minLog)))
+  if (norm < 0.25) return 0
+  if (norm < 0.5) return 1
+  if (norm < 0.78) return 2
+  return 3
+}
+
+function getPointStyle(item, layer, palette, exposureRange, renderer) {
+  const props = item?.properties || {}
+  if (layer === 'hotspots') {
+    const hours = Number(props.fishing_hours ?? props.hours ?? 0)
+    const tier = getExposureTier(hours, exposureRange)
+    const color = palette.exposure[tier]
+    const radius = Math.min(6.8, Math.max(2.8, 2.5 + Math.log10(Math.max(0, hours) + 1)))
+    return {
+      renderer,
+      radius,
+      color,
+      weight: tier >= 2 ? 1.1 : 0.75,
+      opacity: 0.92,
+      fillColor: color,
+      fillOpacity: 0.55 + tier * 0.12,
+    }
+  }
+
+  if (layer === 'kmeans') {
+    const raw = props.cluster
+    const numeric = Number(raw)
+    if (!Number.isFinite(numeric) || numeric < 0) {
+      return {
+        renderer,
+        radius: 3.2,
+        color: palette.noise,
+        weight: 0.75,
+        opacity: 0.65,
+        fillColor: palette.noise,
+        fillOpacity: 0.45,
+      }
+    }
+    const color = palette.kmeans[Math.abs(Math.trunc(numeric)) % palette.kmeans.length]
+    return {
+      renderer,
+      radius: 4.1,
+      color,
+      weight: 0.9,
+      opacity: 0.92,
+      fillColor: color,
+      fillOpacity: 0.78,
+    }
+  }
+
+  // DBSCAN: clearly separate dense spatial clusters from noise/outliers
+  const raw = props.spatial_cluster ?? props.cluster ?? -1
+  const numeric = Number(raw)
+  if (!Number.isFinite(numeric) || numeric < 0) {
+    return {
+      renderer,
+      radius: 2.6,
+      color: palette.noise,
+      weight: 0.6,
+      opacity: 0.55,
+      fillColor: palette.noise,
+      fillOpacity: 0.38,
+    }
+  }
+  const color = palette.dbscan[Math.abs(Math.trunc(numeric)) % palette.dbscan.length]
+  return {
+    renderer,
+    radius: 4.2,
+    color,
+    weight: 0.9,
+    opacity: 0.95,
+    fillColor: color,
+    fillOpacity: 0.82,
+  }
+}
+
+export function getPointLegendItems(layer, mode, features = []) {
+  const palette = getPalette(mode)
+  const list = Array.isArray(features) ? features : []
+
+  if (layer === 'hotspots') {
+    return [
+      { label: 'Low', color: palette.exposure[0] },
+      { label: 'Moderate', color: palette.exposure[1] },
+      { label: 'High', color: palette.exposure[2] },
+      { label: 'Peak', color: palette.exposure[3] },
+    ]
+  }
+
+  if (layer === 'kmeans') {
+    const ids = Array.from(
+      new Set(
+        list
+          .map((item) => Number(item?.properties?.cluster))
+          .filter((n) => Number.isFinite(n) && n >= 0)
+          .map((n) => Math.trunc(n)),
+      ),
+    ).sort((a, b) => a - b)
+    if (!ids.length) {
+      return [
+        { label: 'Cluster 0', color: palette.kmeans[0] },
+        { label: 'Cluster 1', color: palette.kmeans[1] },
+        { label: 'Cluster 2', color: palette.kmeans[2] },
+      ]
+    }
+    return ids.map((id) => ({
+      label: `Cluster ${id}`,
+      color: palette.kmeans[Math.abs(id) % palette.kmeans.length],
+    }))
+  }
+
+  // DBSCAN legend: show detected clusters (up to 6 most frequent) + Noise
+  const counts = new Map()
+  let hasNoise = false
+  for (const item of list) {
+    const numeric = Number(item?.properties?.spatial_cluster ?? item?.properties?.cluster ?? -1)
+    if (!Number.isFinite(numeric) || numeric < 0) {
+      hasNoise = true
+    } else {
+      const id = Math.trunc(numeric)
+      counts.set(id, (counts.get(id) || 0) + 1)
+    }
+  }
+  const topClusters = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([id]) => ({
+      label: `Cluster ${id}`,
+      color: palette.dbscan[Math.abs(id) % palette.dbscan.length],
+    }))
+  if (hasNoise || !topClusters.length) {
+    topClusters.push({ label: 'Noise / outlier', color: palette.noise })
+  }
+  return topClusters
+}
+
+const makeLabelIcon = (text, color) =>
   divIcon({
-    className: 'pointer-events-none whitespace-nowrap text-center font-display text-[12px] font-semibold tracking-[.12em] text-[color:var(--dw-map-label)]',
-    html: text,
+    className: 'pointer-events-none whitespace-nowrap text-center font-mono text-[11px] font-normal tracking-[0.14em]',
+    html: `<span style="color:${color}">${text}</span>`,
     iconSize: [152, 18],
     iconAnchor: [76, 9],
   })
@@ -77,27 +269,18 @@ function isPointNearCable(lon, lat, lines, maxKm = 10) {
   return false
 }
 
-function kmeansColor(group) {
-  const numeric = Number(group)
-  if (!Number.isFinite(numeric) || numeric < 0) return mapColor('--dw-noise', '#a8a0bd')
-  const palette = ['--dw-series-1', '--dw-series-4', '--dw-series-3']
-  return mapColor(palette[Math.abs(Math.trunc(numeric)) % palette.length], '#b699ff')
-}
-
-function clusterColor(group) {
-  const numeric = Number(group)
-  if (!Number.isFinite(numeric) || numeric < 0) return mapColor('--dw-noise', '#a8a0bd')
-  return mapColor(`--dw-series-${(Math.abs(Math.trunc(numeric)) % 7) + 1}`, '#b699ff')
-}
-
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char])
 }
 
-function MapControls({ selectedBounds, studyBounds }) {
+function MapControls({ selectedBounds, studyBounds, waterColor }) {
   const map = useMap()
+
+  useEffect(() => {
+    map.getContainer().style.backgroundColor = waterColor
+  }, [map, waterColor])
 
   const fitStudyRegion = useCallback(() => {
     if (studyBounds) {
@@ -129,7 +312,7 @@ function MapControls({ selectedBounds, studyBounds }) {
   ]
 
   return (
-    <div className="absolute top-3 right-3 z-[500] grid gap-1.5">
+    <div className="absolute top-3 right-3 z-[500] grid gap-1">
       {controls.map(([Icon, label, action]) => (
         <button
           type="button"
@@ -137,9 +320,9 @@ function MapControls({ selectedBounds, studyBounds }) {
           aria-label={label}
           title={label}
           onClick={action}
-          className="grid size-11 place-items-center rounded-lg border border-line bg-panel text-ink shadow-md transition-colors hover:border-signal hover:text-signal"
+          className="grid size-9 place-items-center rounded-md border border-line-strong bg-panel text-ink transition-colors duration-150 hover:bg-inverse hover:text-inverse-ink"
         >
-          <Icon size={17} />
+          <Icon size={16} strokeWidth={1.5} />
         </button>
       ))}
     </div>
@@ -156,8 +339,21 @@ export default function RegionalMap({
   selectedId,
   regionLabel = 'Study region',
 }) {
+  const { mode } = useAppearance() || { mode: 'night' }
+  const palette = getPalette(mode)
+
+  // Per-map canvas renderer avoids sharing a singleton across route transitions and prevents memory leaks.
+  const canvasRenderer = useMemo(() => L.canvas({ padding: 0.5 }), [])
+
+  const gridRef = useRef(null)
+  const landRef = useRef(null)
+  const cablesRef = useRef(null)
+  const pointsRef = useRef(null)
+
   const cableFeatures = useMemo(() => (Array.isArray(cablesData?.features) ? cablesData.features : []), [cablesData])
   const pointFeatures = useMemo(() => (Array.isArray(pointsData?.features) ? pointsData.features : []), [pointsData])
+
+  const exposureRange = useMemo(() => computeExposureRange(pointFeatures), [pointFeatures])
 
   const studyBounds = useMemo(() => {
     const source = Array.isArray(hotspotBoundsSource?.features) ? hotspotBoundsSource.features : pointFeatures
@@ -195,15 +391,18 @@ export default function RegionalMap({
     })
   }, [selectedCable, pointFeatures])
 
-  const routeStyle = useCallback((item) => {
-    const isSelected = Boolean(selectedId) && extractCableId(item) === String(selectedId)
-    return {
-      renderer: canvasRenderer,
-      color: isSelected ? mapColor('--dw-signal', '#c5adff') : mapColor('--dw-lunar', '#9bb2ff'),
-      opacity: selectedId ? 1 : 0.52,
-      weight: isSelected ? 3 : 1.35,
-    }
-  }, [selectedId])
+  const routeStyle = useCallback(
+    (item) => {
+      const isSelected = Boolean(selectedId) && extractCableId(item) === String(selectedId)
+      return {
+        renderer: canvasRenderer,
+        color: isSelected ? palette.routeSelected : palette.route,
+        opacity: selectedId ? 1 : 0.62,
+        weight: isSelected ? 2.5 : 1.25,
+      }
+    },
+    [selectedId, palette.route, palette.routeSelected, canvasRenderer],
+  )
 
   const onCableFeature = useCallback((item, layerItem) => {
     const id = extractCableId(item)
@@ -214,43 +413,72 @@ export default function RegionalMap({
     )
   }, [])
 
-  const pointToLayer = useCallback((item, latlng) => {
-    const props = item.properties || {}
-    const hours = Number(props.fishing_hours ?? props.hours ?? 0)
-    const group = layer === 'kmeans' ? props.cluster : props.spatial_cluster ?? props.cluster ?? -1
-    const isHotspot = layer === 'hotspots'
-    const color = isHotspot
-      ? mapColor('--dw-solar', '#ffab87')
-      : layer === 'kmeans'
-        ? kmeansColor(group)
-        : clusterColor(group)
-    const radius = isHotspot ? Math.min(7, Math.max(3.2, 2.5 + Math.log10(hours + 1))) : 3.8
-    return L.circleMarker(latlng, {
-      renderer: canvasRenderer,
-      radius,
-      color,
-      weight: isHotspot ? 1.5 : 1,
-      opacity: isHotspot ? 0.92 : 0.88,
-      fillColor: color,
-      fillOpacity: isHotspot ? 0.76 : 0.72,
-    })
-  }, [layer])
+  const pointToLayer = useCallback(
+    (item, latlng) => L.circleMarker(latlng, getPointStyle(item, layer, palette, exposureRange, canvasRenderer)),
+    [layer, palette, exposureRange, canvasRenderer],
+  )
 
-  const onPointFeature = useCallback((item, layerItem) => {
-    const props = item.properties || {}
-    const group = layer === 'kmeans' ? props.cluster : props.spatial_cluster ?? props.cluster ?? -1
-    const subtitle = layer === 'hotspots'
-      ? 'Fishing activity location'
-      : Number(group) < 0 ? `${layer.toUpperCase()} · Noise` : `${layer.toUpperCase()} · Cluster ${group}`
-    const hours = number(Number(props.fishing_hours ?? props.hours ?? 0))
-    const distance = props.avg_nearest_cable_km
-    layerItem.bindPopup(
-      `<strong>${escapeHtml(subtitle)}</strong><p>${hours} fishing hours</p><p>Cable distance: ${distance !== undefined && distance !== null ? `${escapeHtml(distance)} km` : 'N/A'}</p>`,
-    )
-  }, [layer])
+  const onPointFeature = useCallback(
+    (item, layerItem) => {
+      const props = item.properties || {}
+      const group = layer === 'kmeans' ? props.cluster : props.spatial_cluster ?? props.cluster ?? -1
+      const subtitle =
+        layer === 'hotspots'
+          ? 'Fishing activity location'
+          : Number(group) < 0
+            ? `${layer.toUpperCase()} · Noise`
+            : `${layer.toUpperCase()} · Cluster ${group}`
+      const hours = number(Number(props.fishing_hours ?? props.hours ?? 0))
+      const distance = props.avg_nearest_cable_km
+      layerItem.bindPopup(
+        `<strong>${escapeHtml(subtitle)}</strong><p>${hours} fishing hrs</p><p>Cable distance: ${distance !== undefined && distance !== null ? `${escapeHtml(distance)} km` : 'N/A'}</p>`,
+      )
+    },
+    [layer],
+  )
+
+  // Synchronize all existing Leaflet Canvas layers in-place when theme or mode changes.
+  // Preserves current zoom, pan, popups, and avoids recreating MapContainer.
+  useEffect(() => {
+    gridRef.current?.setStyle({
+      color: palette.grid,
+      weight: 0.75,
+      opacity: 0.65,
+      dashArray: '2 5',
+    })
+    landRef.current?.setStyle({
+      color: palette.coast,
+      weight: 1,
+      fillColor: palette.land,
+      fillOpacity: 1,
+      opacity: 1,
+    })
+    cablesRef.current?.setStyle(routeStyle)
+    if (pointsRef.current) {
+      pointsRef.current.eachLayer((subLayer) => {
+        if (subLayer.feature && typeof subLayer.setStyle === 'function') {
+          const next = getPointStyle(subLayer.feature, layer, palette, exposureRange, canvasRenderer)
+          subLayer.setStyle(next)
+          if (typeof subLayer.setRadius === 'function') {
+            subLayer.setRadius(next.radius)
+          }
+        }
+      })
+    }
+  }, [mode, palette, routeStyle, layer, exposureRange, canvasRenderer])
+
+  const labelIcons = useMemo(
+    () => labels.map(([text, lat, lng]) => ({ text, lat, lng, icon: makeLabelIcon(text, palette.label) })),
+    [palette.label],
+  )
 
   return (
-    <div role="region" aria-label="Interactive study map" className="relative isolate h-full min-h-[255px] overflow-hidden rounded-xl border border-line bg-(--dw-map-water)">
+    <div
+      role="region"
+      aria-label="Interactive study map"
+      style={{ backgroundColor: palette.water }}
+      className="relative isolate h-full min-h-[256px] overflow-hidden rounded-lg border border-line"
+    >
       <MapContainer
         center={[8, 68]}
         zoom={3.2}
@@ -266,26 +494,66 @@ export default function RegionalMap({
         fadeAnimation
         zoomAnimation
         markerZoomAnimation={false}
-        className="absolute inset-0 h-full w-full bg-(--dw-map-water)!"
+        style={{ backgroundColor: palette.water }}
+        className="absolute inset-0 h-full w-full"
       >
-        <Polyline positions={grid} interactive={false} renderer={canvasRenderer} pathOptions={{ color: mapColor('--dw-map-grid', '#665688'), weight: 1, opacity: 0.42, dashArray: '2 5' }} />
-        <GeoJSON data={land} interactive={false} style={{ renderer: canvasRenderer, color: mapColor('--dw-map-coast', '#4b4163'), weight: 1, fillColor: mapColor('--dw-map-land', '#29243f'), fillOpacity: 1, opacity: 0.95 }} />
-        {labels.map(([text, lat, lng]) => (
-          <Marker key={text} position={[lat, lng]} icon={labelIcon(text)} interactive={false} keyboard={false} zIndexOffset={-200} />
+        <Polyline
+          ref={gridRef}
+          positions={grid}
+          interactive={false}
+          renderer={canvasRenderer}
+          pathOptions={{ color: palette.grid, weight: 0.75, opacity: 0.65, dashArray: '2 5' }}
+        />
+        <GeoJSON
+          ref={landRef}
+          data={land}
+          interactive={false}
+          style={{
+            renderer: canvasRenderer,
+            color: palette.coast,
+            weight: 1,
+            fillColor: palette.land,
+            fillOpacity: 1,
+            opacity: 1,
+          }}
+        />
+        {labelIcons.map(({ text, lat, lng, icon }) => (
+          <Marker
+            key={`${text}-${mode}`}
+            position={[lat, lng]}
+            icon={icon}
+            interactive={false}
+            keyboard={false}
+            zIndexOffset={-200}
+          />
         ))}
         {routes && visibleCables.length > 0 && (
-          <GeoJSON key={`cables-${selectedId || 'all'}`} data={{ type: 'FeatureCollection', features: visibleCables }} style={routeStyle} onEachFeature={onCableFeature} />
+          <GeoJSON
+            ref={cablesRef}
+            key={`cables-${selectedId || 'all'}`}
+            data={{ type: 'FeatureCollection', features: visibleCables }}
+            style={routeStyle}
+            onEachFeature={onCableFeature}
+          />
         )}
         {markers && visiblePoints.length > 0 && (
-          <GeoJSON key={`points-${layer}-${selectedId || 'all'}`} data={{ type: 'FeatureCollection', features: visiblePoints }} pointToLayer={pointToLayer} onEachFeature={onPointFeature} />
+          <GeoJSON
+            ref={pointsRef}
+            key={`points-${layer}-${selectedId || 'all'}-${pointFeatures.length}`}
+            data={{ type: 'FeatureCollection', features: visiblePoints }}
+            pointToLayer={pointToLayer}
+            onEachFeature={onPointFeature}
+          />
         )}
-        <MapControls selectedBounds={selectedBounds} studyBounds={studyBounds} />
+        <MapControls selectedBounds={selectedBounds} studyBounds={studyBounds} waterColor={palette.water} />
       </MapContainer>
-      <div className="pointer-events-none absolute top-3 left-3 z-[450] flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 font-display text-sm font-semibold text-ink">
-        <span className="size-1.5 rounded-full bg-signal" />
-        {regionLabel}
+      <div className="pointer-events-none absolute top-3 left-3 z-[450] flex items-center gap-2 rounded-md border border-line-strong bg-panel px-2.5 py-1 font-mono text-[11px] text-ink">
+        <span className="size-1.5 rounded-full bg-ink" aria-hidden="true" />
+        <span>{regionLabel}</span>
       </div>
-      <div className="pointer-events-none absolute right-1 bottom-1 z-[450] rounded bg-panel px-1.5 text-[12px] text-muted">Natural Earth</div>
+      <div className="pointer-events-none absolute right-2 bottom-2 z-[450] rounded bg-panel/90 px-1.5 py-0.5 font-mono text-[11px] text-muted">
+        Natural Earth
+      </div>
     </div>
   )
 }

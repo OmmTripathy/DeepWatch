@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 
 const storageKey = 'deepwatch-appearance'
@@ -12,22 +12,48 @@ const themes = Object.fromEntries(
       createTheme({
         palette: {
           mode: night ? 'dark' : 'light',
-          primary: { main: night ? '#c5adff' : '#5934ab', contrastText: night ? '#22153b' : '#ffffff' },
-          background: { default: night ? '#0c0a15' : '#f4f2fa', paper: night ? '#171326' : '#ffffff' },
-          text: { primary: night ? '#f5f0ff' : '#231933', secondary: night ? '#b8afce' : '#5c5370' },
+          primary: {
+            main: night ? '#F2F4F1' : '#1C1D20',
+            contrastText: night ? '#1C1D20' : '#F2F4F1',
+          },
+          background: {
+            default: night ? '#1C1D20' : '#F2F4F1',
+            paper: night ? '#1C1D20' : '#F2F4F1',
+          },
+          text: {
+            primary: night ? '#F2F4F1' : '#1C1D20',
+            secondary: night ? 'rgba(242, 244, 241, 0.56)' : 'rgba(28, 29, 32, 0.58)',
+          },
+          divider: night ? 'rgba(242, 244, 241, 0.12)' : 'rgba(28, 29, 32, 0.14)',
         },
         typography: {
-          fontFamily: '"Plus Jakarta Sans", sans-serif',
-          button: { textTransform: 'none', fontWeight: 700, fontSize: 14 },
+          fontFamily: '"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif',
+          button: { textTransform: 'none', fontWeight: 500, fontSize: 13 },
         },
-        shape: { borderRadius: 10 },
+        shape: { borderRadius: 6 },
         components: {
           MuiButton: {
             styleOverrides: {
               root: {
-                minHeight: 44,
+                minHeight: 36,
+                paddingLeft: 12,
+                paddingRight: 12,
                 boxShadow: 'none',
-                '&.Mui-focusVisible': { outline: '2px solid var(--dw-signal)', outlineOffset: 2 },
+                borderColor: 'var(--dw-line-strong)',
+                color: 'var(--dw-ink)',
+                backgroundColor: 'var(--dw-panel)',
+                transition:
+                  'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+                '&:hover': {
+                  boxShadow: 'none',
+                  borderColor: 'var(--dw-ink)',
+                  backgroundColor: 'var(--dw-raised)',
+                },
+                '&.Mui-focusVisible': { outline: '2px solid var(--dw-ink)', outlineOffset: 2 },
+                '&.Mui-disabled': {
+                  borderColor: 'var(--dw-line)',
+                  color: 'var(--dw-muted)',
+                },
               },
             },
           },
@@ -45,21 +71,36 @@ function initialMode() {
   }
 }
 
+function applyModeToDom(mode) {
+  document.documentElement.dataset.appearance = mode
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', themes[mode].palette.background.default)
+  try {
+    localStorage.setItem(storageKey, mode)
+  } catch {
+    return
+  }
+}
+
 export function AppearanceProvider({ children }) {
   const [mode, setMode] = useState(initialMode)
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.appearance = mode
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themes[mode].palette.background.default)
-    try {
-      localStorage.setItem(storageKey, mode)
-    } catch {
-      return
-    }
+    applyModeToDom(mode)
   }, [mode])
 
+  const toggle = useCallback(() => {
+    setMode((current) => {
+      const next = current === 'night' ? 'day' : 'night'
+      // Apply synchronously so Leaflet and CSS custom properties never lag a render frame.
+      applyModeToDom(next)
+      return next
+    })
+  }, [])
+
   return (
-    <AppearanceContext.Provider value={{ mode, toggle: () => setMode((current) => (current === 'night' ? 'day' : 'night')) }}>
+    <AppearanceContext.Provider value={{ mode, toggle }}>
       <ThemeProvider theme={themes[mode]}>{children}</ThemeProvider>
     </AppearanceContext.Provider>
   )

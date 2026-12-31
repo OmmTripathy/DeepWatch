@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import { ArrowUpRight, Clock3, Grid2X2, LoaderCircle, Ruler } from 'lucide-react'
+import { ArrowUpRight, LoaderCircle } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import RegionalMap from '../map/components/RegionalMap'
 import { getCables as getMapCables, getClusters, getHotspots } from '../map/mapApi'
@@ -207,13 +207,13 @@ export default function CableExplorer() {
     <>
       <PageHeading
         eyebrow="Route intelligence"
-        title="Cable Explorer"
-        description="Inspect the 2024 fishing activity assigned to the nearest submarine cable route."
+        title="Cable explorer"
+        description="Inspect the 2024 fishing activity assigned to the nearest submarine cable route"
       />
       {cables.isLoading || cables.isError ? (
-        <QueryState query={cables} errorMessage="Cable list could not be loaded." />
+        <QueryState query={cables} errorMessage="Cable list could not be loaded" />
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,1fr)_minmax(0,2.4fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(240px,1fr)_minmax(0,2.4fr)]">
           <CableList
             items={matches}
             filter={filter}
@@ -221,7 +221,7 @@ export default function CableExplorer() {
             selected={selected?.id}
             onSelect={(id) => setParams({ cable: id }, { replace: true })}
           />
-          <section className={`${panel} p-4 sm:p-5`}>
+          <section className={`${panel} p-5`}>
             {!selected ? (
               <EmptyState title="No cable selected">
                 Select a route from the directory to view its details.
@@ -240,40 +240,36 @@ export default function CableExplorer() {
                     component={Link}
                     to={`/map?cable=${encodeURIComponent(selected.id)}`}
                     variant="outlined"
-                    endIcon={<ArrowUpRight size={15} />}
+                    endIcon={<ArrowUpRight size={15} strokeWidth={1.5} />}
                   >
                     View on map
                   </Button>
                 </PanelHeading>
 
                 {exposure.isLoading ? (
-                  <div className="grid min-h-40 place-content-center justify-items-center gap-2 text-sm text-muted">
-                    <LoaderCircle className="animate-spin text-signal" />
-                    Loading exposure summary…
+                  <div className="grid min-h-40 place-content-center justify-items-center gap-2 text-[13px] text-muted">
+                    <LoaderCircle size={18} strokeWidth={1.5} className="animate-spin text-signal" />
+                    <span>Loading exposure summary</span>
                   </div>
                 ) : exposure.isError ? (
                   <EmptyState title="Could not retrieve exposure summary">
                     The backend returned an unexpected error while checking exposure records for {selected.name}.
                   </EmptyState>
                 ) : hasExposure ? (
-                  <div className="my-4 grid gap-2 sm:grid-cols-3">
+                  <div className="my-4 grid gap-3 sm:grid-cols-3">
                     <Metric
-                      icon={Clock3}
-                      color="var(--dw-signal)"
                       label="Fishing hours"
                       value={number(hours)}
+                      unit="hrs"
                       detail="Nearest-assigned effort"
+                      accent
                     />
                     <Metric
-                      icon={Grid2X2}
-                      color="var(--dw-lunar)"
                       label="Grid locations"
                       value={number(locations)}
                       detail="Nearest-assigned grids"
                     />
                     <Metric
-                      icon={Ruler}
-                      color="var(--dw-solar)"
                       label="Median distance"
                       value={distance === null ? '—' : decimalNumber(distance)}
                       unit={distance === null ? undefined : 'km'}
@@ -285,25 +281,22 @@ export default function CableExplorer() {
                     />
                   </div>
                 ) : (
-                  <div className="my-4 rounded-xl border border-line bg-sidebar p-4">
-                    <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                  <div className="my-4 rounded-lg border border-line bg-sidebar p-4">
+                    <div className="mb-3 grid gap-3 sm:grid-cols-2">
                       <Metric
-                        icon={Clock3}
-                        color="var(--dw-muted)"
                         label="Fishing hours"
                         value="0"
+                        unit="hrs"
                         detail="No matching records"
                       />
                       <Metric
-                        icon={Grid2X2}
-                        color="var(--dw-muted)"
                         label="Grid locations"
                         value="0"
                         detail="No matching records"
                       />
                     </div>
-                    <p className="text-sm leading-relaxed text-muted">
-                      Zero fishing exposure recorded for <strong className="text-ink">{selected.name}</strong> in the 2024 dataset.
+                    <p className="text-[13px] leading-relaxed text-secondary">
+                      Zero fishing exposure recorded for <strong className="font-medium text-ink">{selected.name}</strong> in the 2024 dataset.
                       {!selected.inRegion
                         ? ' This cable lies outside the primary regional fishing window.'
                         : ' No hotspot grid locations were nearest-assigned to this route.'}
@@ -311,7 +304,7 @@ export default function CableExplorer() {
                   </div>
                 )}
 
-                <div className="mt-4 h-[350px]">
+                <div className="mt-4 h-[360px]">
                   <RegionalMap
                     cablesData={mapCables.data}
                     pointsData={hotspots.data}
@@ -321,7 +314,7 @@ export default function CableExplorer() {
                     regionLabel={selected.inRegion ? 'Indian Ocean' : 'Route reference'}
                   />
                 </div>
-                <p className="mt-4 text-sm leading-relaxed text-muted">
+                <p className="mt-4 text-[13px] leading-relaxed text-muted">
                   Each hotspot location is assigned to the nearest submarine cable route. Proximity indicators do not confirm seabed contact or cable damage.
                 </p>
               </>

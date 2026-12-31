@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import { ArrowUpRight, Cable, CalendarDays, Clock3, Download, Grid2X2, Ruler } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { decimalNumber, number } from '../shared/format'
 import { EmptyState, Metric, PageHeading, PanelHeading, panel, QueryState } from '../shared/ui'
@@ -54,31 +54,24 @@ export default function Dashboard() {
   const metrics = summary.data
     ? [
         {
-          icon: Clock3,
-          color: 'var(--dw-signal)',
-          label: 'Total Fishing Hours',
+          label: 'Total fishing hours',
           value: number(totalFishingHours),
           unit: 'hrs',
           detail: 'Across all fishing gear',
+          accent: true,
         },
         {
-          icon: Grid2X2,
-          color: 'var(--dw-lunar)',
-          label: 'Fishing Grid Locations',
+          label: 'Fishing grid locations',
           value: number(locations),
           detail: 'Active grid locations',
         },
         {
-          icon: Cable,
-          color: 'var(--dw-series-3)',
-          label: 'Submarine Cables',
+          label: 'Submarine cables',
           value: number(cableCount),
           detail: 'Routes in the study region',
         },
         {
-          icon: Ruler,
-          color: 'var(--dw-solar)',
-          label: 'Median Cable Distance',
+          label: 'Median cable distance',
           value: medianDistance === null ? '—' : decimalNumber(medianDistance),
           unit: medianDistance === null ? undefined : 'km',
           detail:
@@ -92,22 +85,20 @@ export default function Dashboard() {
   return (
     <>
       <PageHeading
-        featured
         eyebrow="Exposure intelligence"
-        title="Fishing Exposure Overview"
-        description="Fishing activity and proximity to submarine cable routes across the Indian Ocean to Western Pacific region (40°S–30°N, 20°E–120°E)."
+        title="Fishing exposure overview"
+        description="Fishing activity and proximity to submarine cable routes across the Indian Ocean to Western Pacific region (40°S–30°N, 20°E–120°E)"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-ink">
-            <CalendarDays size={16} className="text-muted" />
-            Jan – Dec 2024
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 font-mono text-[12px] text-secondary">
+            <CalendarDays size={15} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
+            <span>Jan – Dec 2024</span>
           </div>
           <Button
             variant="outlined"
             disabled={!monthlyData.length}
             onClick={() => exportMonthlyCsv(monthlyData, '2024')}
-            startIcon={<Download size={16} />}
-            sx={{ bgcolor: 'var(--dw-panel)', px: 1.5 }}
+            startIcon={<Download size={15} strokeWidth={1.5} />}
           >
             Export CSV
           </Button>
@@ -117,27 +108,27 @@ export default function Dashboard() {
       {!summary.data ? (
         <QueryState
           query={summary}
-          errorMessage="Could not load dashboard. Check that the backend and MongoDB are running."
+          errorMessage="Could not load dashboard. Check that the backend and MongoDB are running"
         />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 min-[1150px]:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {metrics.map((metric) => (
               <Metric key={metric.label} {...metric} />
             ))}
           </div>
 
-          <div className="mb-5 grid gap-5 min-[1150px]:grid-cols-[minmax(0,2.12fr)_minmax(280px,1fr)]">
-            <section className={`${panel} p-4 sm:p-5`}>
+          <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+            <section className={`${panel} p-5`}>
               <PanelHeading
-                title="Regional Exposure Map"
+                title="Regional exposure map"
                 description="Submarine cable routes and fishing activity hotspots"
               >
-                <Button component={Link} to="/map" variant="outlined" endIcon={<ArrowUpRight size={15} />}>
+                <Button component={Link} to="/map" variant="outlined" endIcon={<ArrowUpRight size={15} strokeWidth={1.5} />}>
                   Open explorer
                 </Button>
               </PanelHeading>
-              <div className="mt-4 h-[292px] sm:h-[310px]">
+              <div className="mt-4 h-[320px]">
                 <RegionalMap
                   cablesData={mapCables.data}
                   pointsData={hotspots.data}
@@ -146,30 +137,30 @@ export default function Dashboard() {
                   regionLabel="Indian Ocean"
                 />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-muted">
                 <span className="flex items-center gap-2">
-                  <span className="h-0.5 w-5 rounded bg-lunar" />
-                  Cable route
+                  <span className="h-[1.5px] w-4 rounded-full bg-route" aria-hidden="true" />
+                  <span>Cable route</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-solar ring-3 ring-solar/20" />
-                  Fishing hotspot
+                  <span className="size-2 rounded-full bg-hotspot" aria-hidden="true" />
+                  <span>Fishing hotspot</span>
                 </span>
-                <span className="xl:ml-auto">Click a route or hotspot for details</span>
+                <span className="lg:ml-auto">Select a route or hotspot for details</span>
               </div>
             </section>
 
             {gearData.length > 0 ? (
               <GearChart gear={gearData} hours={totalGearHours} />
             ) : (
-              <section className={`${panel} flex flex-col justify-center p-4 sm:p-5`}>
+              <section className={`${panel} flex flex-col justify-center p-5`}>
                 <PanelHeading
-                  title="Fishing Gear Distribution"
+                  title="Fishing gear distribution"
                   description="Share of total fishing hours by gear type"
                 />
                 <EmptyState title="No gear breakdown available">
                   {gear.isLoading || hotspots.isLoading
-                    ? 'Loading gear summaries…'
+                    ? 'Loading gear summaries'
                     : 'No gear summary records were returned by the analytics endpoint or hotspot dataset.'}
                 </EmptyState>
               </section>
@@ -186,21 +177,21 @@ export default function Dashboard() {
               }
             />
           ) : (
-            <section className={`${panel} p-4 sm:p-5`}>
+            <section className={`${panel} p-5`}>
               <PanelHeading
-                title="Monthly Fishing Activity"
+                title="Monthly fishing activity"
                 description="Fishing effort across the study region by month"
               />
               <EmptyState title="No monthly breakdown available">
                 {monthly.isLoading || hotspots.isLoading
-                  ? 'Loading monthly summaries…'
+                  ? 'Loading monthly summaries'
                   : 'The analytics collection returned no monthly records and hotspot records contain no month field.'}
               </EmptyState>
             </section>
           )}
 
           {(monthlyFromFallback || gearFromFallback) && (
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-[12px] text-muted">
               Note: Charts without pre-aggregated analytics records are computed client-side from the hotspot dataset.
             </p>
           )}

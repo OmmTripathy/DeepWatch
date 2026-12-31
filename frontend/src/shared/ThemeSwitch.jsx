@@ -43,7 +43,7 @@ export default function ThemeSwitch() {
             ],
           },
           {
-            duration: 550,
+            duration: 420,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             pseudoElement: '::view-transition-new(root)',
           },
@@ -60,53 +60,23 @@ export default function ThemeSwitch() {
     <button
       type="button"
       role="switch"
-      aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
+      aria-label={night ? 'Switch to light theme' : 'Switch to dark theme'}
       aria-checked={night}
       onClick={handleToggle}
-      title={night ? 'Switch to day mode' : 'Switch to night mode'}
-      className="relative inline-flex h-11 w-[104px] shrink-0 items-center overflow-hidden rounded-full border border-line bg-panel text-sm font-bold text-ink transition-colors duration-300 hover:border-signal"
+      title={night ? 'Switch to light theme' : 'Switch to dark theme'}
+      className="inline-flex h-8 shrink-0 items-center gap-2 rounded-md border border-line-strong bg-panel px-2.5 text-[13px] font-medium text-ink transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-inverse hover:text-inverse-ink"
     >
-      {/* Night label on the left when Night mode is active */}
-      <span
-        aria-hidden={!night}
-        className={`pointer-events-none absolute left-3.5 select-none transition-all duration-300 ease-out ${
-          night ? 'translate-x-0 opacity-100' : '-translate-x-2 opacity-0'
-        }`}
-      >
-        Night
-      </span>
-
-      {/* Day label on the right when Day mode is active */}
-      <span
-        aria-hidden={night}
-        className={`pointer-events-none absolute right-4 select-none transition-all duration-300 ease-out ${
-          night ? 'translate-x-2 opacity-0' : 'translate-x-0 opacity-100'
-        }`}
-      >
-        Day
-      </span>
-
-      {/* Sliding circular icon knob: left in Day, right in Night */}
-      <span
-        aria-hidden="true"
-        style={{ transform: night ? 'translateX(60px)' : 'translateX(0px)' }}
-        className="pointer-events-none absolute top-1 bottom-1 left-1 grid aspect-square place-items-center rounded-full bg-signal text-abyss shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-      >
-        <Sun
-          size={17}
-          strokeWidth={2.2}
-          className={`col-start-1 row-start-1 transition-all duration-300 ease-out ${
-            night ? 'scale-50 rotate-90 opacity-0' : 'scale-100 rotate-0 opacity-100'
-          }`}
-        />
-        <Moon
-          size={16}
-          strokeWidth={2.2}
-          className={`col-start-1 row-start-1 transition-all duration-300 ease-out ${
-            night ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-90 opacity-0'
-          }`}
-        />
-      </span>
+      {night ? (
+        <>
+          <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
+          <span>Dark</span>
+        </>
+      ) : (
+        <>
+          <Sun size={15} strokeWidth={1.5} aria-hidden="true" />
+          <span>Light</span>
+        </>
+      )}
     </button>
   )
 }
