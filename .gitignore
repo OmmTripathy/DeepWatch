@@ -34,9 +34,18 @@ build/
 __pycache__/
 .ipynb_checkpoints/
 
+# Local datasets and model files
+*.csv
+*.pkl
+*.joblib
+*.zip
+datasets/
+
 
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+ml/dw_data/deepwatch_fishing_exposure_2024.csv
