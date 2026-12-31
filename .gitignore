@@ -49,3 +49,8 @@ datasets/
 Thumbs.db
 
 ml/dw_data/deepwatch_fishing_exposure_2024.csv
+
+# Allow required DeepWatch dashboard CSV files
+!ml/dw_data/monthly_distance_summary_2024.csv
+!ml/dw_data/gear_distance_summary_2024.csv
+!ml/dw_data/cable_exposure_2024.csv
