@@ -40,7 +40,6 @@ __pycache__/
 *.joblib
 *.zip
 datasets/
-ml/
 
 # Editors / OS
 .vscode/
