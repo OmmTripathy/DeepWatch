@@ -34,12 +34,6 @@ build/
 __pycache__/
 .ipynb_checkpoints/
 
-# Local datasets and model files
-*.csv
-*.pkl
-*.joblib
-*.zip
-datasets/
 
 # Editors / OS
 .vscode/
