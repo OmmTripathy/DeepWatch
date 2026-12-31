@@ -104,7 +104,7 @@ export default function MLInsights() {
             />
           </div>
 
-          <div className="mb-6 grid items-start gap-4 xl:grid-cols-[1.75fr_1fr]">
+          <div className="mb-6 grid gap-4 xl:grid-cols-[1.75fr_1fr]">
             {activeGroups.length > 0 ? (
               <ClusterDistribution groups={activeGroups} geographic={geographic} onChange={setGeographic} />
             ) : (
@@ -161,8 +161,8 @@ export default function MLInsights() {
                   </thead>
                   <tbody>
                     {dredgeRows.slice(0, 10).map((row, idx) => {
-                      const lat = row.lat ?? row.latitude ?? row.geometry?.coordinates?.[1]
-                      const lon = row.lon ?? row.lng ?? row.longitude ?? row.geometry?.coordinates?.[0]
+                      const lat = row.grid_lat ?? row.latitude ?? row.geometry?.coordinates?.[1]
+                      const lon = row.grid_lon ?? row.lng ?? row.longitude ?? row.geometry?.coordinates?.[0]
                       const hours = row.fishing_hours ?? row.dredge_hours ?? row.hours ?? 0
                       const dist = row.avg_nearest_cable_km ?? row.distance_km
                       return (

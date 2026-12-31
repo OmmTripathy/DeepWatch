@@ -44,11 +44,11 @@ export const MAP_PALETTES = {
     route: '#5fa8a3',
     routeSelected: '#3aa6a0',
     // Fishing activity exposure intensity ramp (low -> peak)
-    exposure: ['#8f8273', '#c49464', '#d97d54', '#e85f3c'],
+    exposure: ['#b89b1e', '#dcb814', '#facc15', '#ffe94a'],
     // K-Means categorical clusters
-    kmeans: ['#F2F4F1', '#d97d54', '#7ea3c4', '#c9a96e', '#a38bc4', '#82b39b'],
+    kmeans: ['#b79cff', '#f29bd6', '#ffab86', '#8fa8ff'],
     // DBSCAN spatial clusters & noise
-    dbscan: ['#d97d54', '#7ea3c4', '#c9a96e', '#9ec2b0', '#b894c9', '#e6a57e', '#86a69d', '#d48c9e'],
+    dbscan: ['#b79cff', '#8fa8ff', '#f29bd6', '#ffab86', '#8fd0c0', '#f0d68a', '#b6c0d8'],
     noise: '#6e727a',
   },
   day: {
@@ -61,7 +61,7 @@ export const MAP_PALETTES = {
     route: '#286e73',
     routeSelected: '#1f6f6b',
     // Fishing activity exposure intensity ramp (low -> peak)
-    exposure: ['#9c8d7b', '#b8763e', '#c45c30', '#9e351c'],
+    exposure: ['#a87f00', '#c29400', '#dca900', '#f2bd00'],
     // K-Means categorical clusters
     kmeans: ['#1C1D20', '#b5532a', '#2b5f8c', '#8f6b24', '#63498c', '#2b6e52'],
     // DBSCAN spatial clusters & noise

@@ -44,7 +44,7 @@ export default function ClusterDistribution({ groups, geographic, onChange }) {
               itemStyle={chartText}
               formatter={(value) => [number(value), 'Grid locations']}
             />
-            <Bar dataKey="grids" radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false}>
+            <Bar dataKey="grids" radius={[0, 4, 4, 0]} maxBarSize={20} minPointSize={4} isAnimationActive={false}>
               {groups.map((group) => (
                 <Cell key={group.id} fill={group.color} />
               ))}

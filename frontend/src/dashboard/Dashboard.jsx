@@ -119,7 +119,7 @@ export default function Dashboard() {
           </div>
 
           <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-            <section className={`${panel} p-5`}>
+            <section className={`${panel} flex flex-col p-5`}>
               <PanelHeading
                 title="Regional exposure map"
                 description="Submarine cable routes and fishing activity hotspots"
@@ -128,14 +128,16 @@ export default function Dashboard() {
                   Open explorer
                 </Button>
               </PanelHeading>
-              <div className="mt-4 h-[320px]">
-                <RegionalMap
-                  cablesData={mapCables.data}
-                  pointsData={hotspots.data}
-                  hotspotBoundsSource={hotspots.data}
-                  layer="hotspots"
-                  regionLabel="Indian Ocean"
-                />
+              <div className="relative mt-4 min-h-[320px] flex-1">
+                <div className="absolute inset-0">
+                  <RegionalMap
+                    cablesData={mapCables.data}
+                    pointsData={hotspots.data}
+                    hotspotBoundsSource={hotspots.data}
+                    layer="hotspots"
+                    regionLabel="Indian Ocean"
+                  />
+                </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-muted">
                 <span className="flex items-center gap-2">

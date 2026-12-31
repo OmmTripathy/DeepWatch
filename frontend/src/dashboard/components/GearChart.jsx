@@ -3,7 +3,7 @@ import { number } from '../../shared/format'
 
 export default function GearChart({ gear, hours }) {
   const topGears = gear.slice(0, 5)
-  const maxShare = Math.max(...topGears.map((item) => item.share), 1)
+  
   const breakdown = topGears.map(({ name, share }) => `${name}: ${share.toFixed(1)}%`).join(', ')
 
   return (
@@ -27,7 +27,7 @@ export default function GearChart({ gear, hours }) {
       >
         {topGears.map(({ name, value, share }, index) => {
           const isLead = index === 0
-          const width = Math.max((share / maxShare) * 100, 2)
+          const width = Math.min(share, 100)
           return (
             <li key={name} className="min-w-0">
               <div className="flex items-baseline justify-between gap-3 text-[13px]">
@@ -40,7 +40,7 @@ export default function GearChart({ gear, hours }) {
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-[3px] bg-raised">
                 <div
-                  className={`h-full rounded-[3px] ${isLead ? 'bg-signal' : 'bg-muted/45'}`}
+                  className="h-full rounded-[3px] bg-signal"
                   style={{ width: `${width}%` }}
                 />
               </div>
